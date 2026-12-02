@@ -2,24 +2,26 @@
 
 Crie um herói, escolha sua classe e conquiste cinco fases com melhorias por vitória. Também é possível selecionar dois combatentes e acompanhar duelos por turnos processados de forma assíncrona. Projeto acadêmico de **Serviços em Nuvem — Engenharia da Computação**.
 
-A primeira entrega usa Python, FastAPI, SQLite, RabbitMQ, NGINX, Docker Compose e HTML/CSS/JavaScript. O foco é demonstrar uma arquitetura distribuída pequena, observável e reproduzível.
+No Compose, o NGINX recebe o pedido de batalha, a API o registra no SQLite e o RabbitMQ o entrega a um worker. No Kubernetes, o HPA ajusta o número de workers conforme a utilização de CPU. Para avaliar as três etapas da disciplina, consulte a [matriz de requisitos e evidências](docs/technical-certification.md#requisitos-do-projeto-integrador).
 
 ## Executar
 
-Requisitos: Docker Engine com Compose v2 ou superior, ou Docker Desktop com backend Linux/WSL2 em execução. Python local não é necessário para executar os containers.
-
-Para continuar o desenvolvimento em outra máquina, siga o [guia de clonagem e configuração](docs/another-computer.md).
-
-1. Copie `.env.example` para `.env`:
-   - PowerShell: `Copy-Item .env.example .env`
-   - Linux/macOS: `cp .env.example .env`
-2. Escolha uma senha local em `RABBITMQ_PASSWORD`. Use letras, números, hífen e underscore para que a senha seja válida diretamente na URL AMQP.
-3. Inicie:
+Use Git e Docker com containers Linux e o plugin Compose. No Windows e no macOS, abra o Docker Desktop. No Linux, inicie o Docker Engine. O primeiro build precisa de internet para baixar as imagens e as dependências. Python, Node.js e Kubernetes são opcionais para quem quer jogar.
 
 ```bash
-docker compose up --build -d
+git clone https://github.com/Ckenz0/BattleSim-Simulador-de-Batalhas-RPG.git
+cd BattleSim-Simulador-de-Batalhas-RPG
+docker compose version
+```
+
+No primeiro uso, copie `.env.example` para `.env` com `Copy-Item .env.example .env` no PowerShell ou `cp .env.example .env` no Linux/macOS. Abra a cópia em um editor, substitua o valor de `RABBITMQ_PASSWORD` por uma senha local com letras, números, hífen ou sublinhado e salve. Nas próximas execuções, reutilize esse arquivo.
+
+```bash
+docker compose up --build -d --wait --wait-timeout 180
 docker compose ps
 ```
+
+A tabela deve mostrar quatro serviços em execução. Abra [a prontidão da API](http://127.0.0.1:8080/api/health/ready) pelo mesmo NGINX usado pelo jogo. Espere `status: ok`, `database: true` e `broker_connected: true`. Se algo falhar, consulte o [guia de primeira execução](docs/another-computer.md).
 
 Abra **http://127.0.0.1:8080**. Em **Aventura**, dê um nome ao herói, escolha Guerreiro, Mago ou Arqueiro, distribua cinco pontos e entre na primeira fase. A luta é automática: acompanhe a animação ou avance até o desfecho. Clique em **Continuar** e escolha uma melhoria. O progresso fica salvo no servidor; o navegador lembra o último herói. **Continuar um herói salvo** permite recuperar outra aventura nesta instalação.
 
@@ -152,7 +154,7 @@ Python 3.11 e [uv](https://docs.astral.sh/uv/) são usados para desenvolvimento.
 ```bash
 uv sync --locked
 uv run pytest -q
-node --test tests/playback.test.mjs tests/adventure.test.mjs tests/batch.test.mjs
+node --test tests/*.test.mjs
 # Com os quatro containers já em execução:
 uv run pytest -m integration -v
 ```

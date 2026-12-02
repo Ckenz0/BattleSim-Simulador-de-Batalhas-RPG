@@ -1,6 +1,6 @@
 ﻿"""Opt-in control-room evidence against the existing local Compose demo."""
 import pytest
-from test_stack import client, pair, compose, eventually, batch, records, completed
+from test_stack import client, pair, compose, eventually, batch, published_batch, completed
 
 pytestmark = pytest.mark.integration
 
@@ -30,7 +30,7 @@ def test_real_queue_is_visible_while_consumer_is_stopped(client, pair):
     compose('stop','service-b')
     try:
         pending = batch(client,pair,10)
-        eventually(lambda:all(x['published'] for x in records(client,pending['batch_id'])))
+        queued = published_batch(client, pending)
         def observed_queue():
             data = client.get('/api/control').json()
             assert data['broker']['status'] == 'ok'
@@ -39,9 +39,10 @@ def test_real_queue_is_visible_while_consumer_is_stopped(client, pair):
             return queue if queue['ready']==10 and queue['consumers']==0 else False
         queue = eventually(observed_queue,timeout=30)
         assert queue['unacknowledged'] == 0
-        for battle in records(client,pending['batch_id']):
+        for battle in queued:
             trace = client.get('/api/battles/'+battle['id']+'/trace').json()
             assert {x['event_type'] for x in trace['items']} == {'accepted','published'}
     finally:
         compose('start','service-b')
-    eventually(lambda:completed(client,pending['batch_id'],10))
+    rows = eventually(lambda: completed(client, pending["batch_id"], 10))
+    assert {row["id"] for row in rows} == set(pending["battle_ids"])

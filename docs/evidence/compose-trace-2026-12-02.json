@@ -1,0 +1,179 @@
+{
+  "application_revision": "350935808c9b70441d81a3a082750d9f1de77ece",
+  "observed_at": "2026-12-02T17:41:23.915819+00:00",
+  "compose_ps": [
+    "nginx Up About a minute (healthy) 0.0.0.0:64308->80/tcp, [::]:64308->80/tcp",
+    "rabbitmq Up About a minute (healthy) 4369/tcp, 5671-5672/tcp, 15691-15692/tcp, 25672/tcp",
+    "service-a Up 51 seconds (healthy) ",
+    "service-b Up 5 seconds "
+  ],
+  "health": {
+    "status": "ok",
+    "database": true,
+    "broker_connected": true
+  },
+  "request_id": "demo-bde281714bc340869ad9d510f2de61a8",
+  "battle_id": "3786741d-4537-4fed-b5bc-f66650e450cc",
+  "http_status": 202,
+  "status_while_worker_stopped": "pending",
+  "queue_samples": {
+    "before_stop": {
+      "observed_at": "2026-12-02T17:41:12.992287Z",
+      "name": "battles.requests.v1",
+      "ready": 0,
+      "unacknowledged": 0,
+      "consumers": 1
+    },
+    "worker_stopped": {
+      "observed_at": "2026-12-02T17:41:18.233492Z",
+      "name": "battles.requests.v1",
+      "ready": 1,
+      "unacknowledged": 0,
+      "consumers": 0
+    },
+    "worker_resumed": {
+      "observed_at": "2026-12-02T17:41:23.465455Z",
+      "name": "battles.requests.v1",
+      "ready": 0,
+      "unacknowledged": 0,
+      "consumers": 1
+    }
+  },
+  "trace": {
+    "battle_id": "3786741d-4537-4fed-b5bc-f66650e450cc",
+    "request_id": "demo-bde281714bc340869ad9d510f2de61a8",
+    "batch_id": "e3344fab-2e93-4db6-97d4-e7e5d377e2ba",
+    "status": "completed",
+    "created_at": "2026-12-02T17:41:13.316376+00:00",
+    "updated_at": "2026-12-02T17:41:19.488898+00:00",
+    "published_at": "2026-12-02T17:41:13.411378+00:00",
+    "coverage": "from_creation",
+    "total": 4,
+    "items": [
+      {
+        "id": 253,
+        "event_type": "accepted",
+        "event_id": null,
+        "worker_id": null,
+        "attempt_id": null,
+        "occurred_at": "2026-12-02T17:41:13.316376+00:00",
+        "observed_at": "2026-12-02T17:41:13.316463+00:00",
+        "applied": true,
+        "reason": null,
+        "deliveries": 1,
+        "last_received_at": "2026-12-02T17:41:13.316463+00:00"
+      },
+      {
+        "id": 254,
+        "event_type": "published",
+        "event_id": null,
+        "worker_id": null,
+        "attempt_id": null,
+        "occurred_at": "2026-12-02T17:41:13.411378+00:00",
+        "observed_at": "2026-12-02T17:41:13.411378+00:00",
+        "applied": true,
+        "reason": null,
+        "deliveries": 1,
+        "last_received_at": "2026-12-02T17:41:13.411378+00:00"
+      },
+      {
+        "id": 255,
+        "event_type": "processing",
+        "event_id": "3f55db73-f2ab-401e-92b5-f0bbbacaf8a6",
+        "worker_id": "bbc1a2cd4d75",
+        "attempt_id": "8dd05d00-4452-4793-958f-300399c21b7f",
+        "occurred_at": "2026-12-02T17:41:19.452107+00:00",
+        "observed_at": "2026-12-02T17:41:19.454225+00:00",
+        "applied": true,
+        "reason": null,
+        "deliveries": 1,
+        "last_received_at": "2026-12-02T17:41:19.454225+00:00"
+      },
+      {
+        "id": 256,
+        "event_type": "completed",
+        "event_id": "f0dd489d-416d-4a1b-8557-3c735f4a506b",
+        "worker_id": "bbc1a2cd4d75",
+        "attempt_id": "8dd05d00-4452-4793-958f-300399c21b7f",
+        "occurred_at": "2026-12-02T17:41:19.454115+00:00",
+        "observed_at": "2026-12-02T17:41:19.488898+00:00",
+        "applied": true,
+        "reason": null,
+        "deliveries": 1,
+        "last_received_at": "2026-12-02T17:41:19.488898+00:00"
+      }
+    ],
+    "limit": 100,
+    "offset": 0
+  },
+  "logs": {
+    "nginx": [
+      {
+        "timestamp": "2026-12-02T17:41:13+00:00",
+        "service": "nginx",
+        "request_id": "demo-bde281714bc340869ad9d510f2de61a8",
+        "method": "POST",
+        "uri": "/api/battles",
+        "status": 202,
+        "duration": 0.011
+      }
+    ],
+    "service-a": [
+      {
+        "timestamp": "2026-12-02T17:41:13.324384+00:00",
+        "event": "battle_accepted",
+        "battle_id": "3786741d-4537-4fed-b5bc-f66650e450cc",
+        "request_id": "demo-bde281714bc340869ad9d510f2de61a8"
+      },
+      {
+        "timestamp": "2026-12-02T17:41:13.325006+00:00",
+        "event": "http_request",
+        "request_id": "demo-bde281714bc340869ad9d510f2de61a8",
+        "method": "POST",
+        "path": "/api/battles",
+        "status": 202
+      },
+      {
+        "timestamp": "2026-12-02T17:41:13.423657+00:00",
+        "event": "battle_published",
+        "battle_id": "3786741d-4537-4fed-b5bc-f66650e450cc",
+        "request_id": "demo-bde281714bc340869ad9d510f2de61a8"
+      },
+      {
+        "timestamp": "2026-12-02T17:41:19.488510+00:00",
+        "event": "battle_event_applied",
+        "battle_id": "3786741d-4537-4fed-b5bc-f66650e450cc",
+        "event_id": "3f55db73-f2ab-401e-92b5-f0bbbacaf8a6",
+        "worker_id": "bbc1a2cd4d75",
+        "status": "processing"
+      },
+      {
+        "timestamp": "2026-12-02T17:41:19.513783+00:00",
+        "event": "battle_event_applied",
+        "battle_id": "3786741d-4537-4fed-b5bc-f66650e450cc",
+        "event_id": "f0dd489d-416d-4a1b-8557-3c735f4a506b",
+        "worker_id": "bbc1a2cd4d75",
+        "status": "completed"
+      }
+    ],
+    "service-b": [
+      {
+        "timestamp": "2026-12-02T17:41:19.453640+00:00",
+        "event": "battle_processing",
+        "battle_id": "3786741d-4537-4fed-b5bc-f66650e450cc",
+        "worker_id": "bbc1a2cd4d75",
+        "attempt_id": "8dd05d00-4452-4793-958f-300399c21b7f",
+        "request_id": "demo-bde281714bc340869ad9d510f2de61a8"
+      },
+      {
+        "timestamp": "2026-12-02T17:41:19.455555+00:00",
+        "event": "battle_finished",
+        "battle_id": "3786741d-4537-4fed-b5bc-f66650e450cc",
+        "worker_id": "bbc1a2cd4d75",
+        "attempt_id": "8dd05d00-4452-4793-958f-300399c21b7f",
+        "status": "completed",
+        "processing_ms": 0.105
+      }
+    ]
+  }
+}

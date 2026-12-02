@@ -36,7 +36,12 @@ def eventually(check,timeout=120):
 
 @pytest.fixture(scope="module")
 def client():
-    with httpx.Client(base_url=os.getenv("BATTLESIM_URL","http://127.0.0.1:8080"),timeout=15) as client:
+    base_url = os.getenv("BATTLESIM_URL")
+    if not base_url:
+        binding = compose("port", "nginx", "80").strip()
+        port = int(binding.rsplit(":", 1)[1])
+        base_url = f"http://127.0.0.1:{port}"
+    with httpx.Client(base_url=base_url, timeout=15) as client:
         eventually(lambda:client.get("/api/health/ready").status_code==200)
         yield client
 
@@ -57,6 +62,18 @@ def batch(client,pair,count):
 
 def records(client,batch_id):
     return client.get("/api/battles",params={"batch_id":batch_id,"limit":100}).json()["items"]
+
+def published_batch(client, accepted):
+    expected_ids = set(accepted["battle_ids"])
+    assert len(expected_ids) == accepted["count"]
+
+    def check():
+        rows = records(client, accepted["batch_id"])
+        assert {row["id"] for row in rows} == expected_ids
+        assert len(rows) == len(expected_ids)
+        return rows if all(row["published"] for row in rows) else None
+
+    return eventually(check)
 
 def completed(client,batch_id,count):
     rows=records(client,batch_id)
@@ -81,13 +98,13 @@ def test_stopped_worker_and_restarted_broker_preserve_pending_work(client,pair):
     compose("stop","service-b")
     try:
         pending=batch(client,pair,10)
-        eventually(lambda:all(row["published"] for row in records(client,pending["batch_id"])))
-        assert all(x["status"]=="pending" for x in records(client,pending["batch_id"]))
+        queued = published_batch(client, pending)
+        assert all(row["status"] == "pending" for row in queued)
         compose("restart","rabbitmq")
         eventually(lambda:client.get("/api/health/ready").status_code==200)
         compose("up","-d","service-b")
         rows=eventually(lambda:completed(client,pending["batch_id"],10))
-        assert len({r["id"] for r in rows})==10
+        assert {row["id"] for row in rows} == set(pending["battle_ids"])
     finally:
         compose("up","-d","service-b")
 

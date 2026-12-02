@@ -4,8 +4,10 @@ Os arquivos desta pasta registram observações históricas. Seus horários iden
 
 | Arquivo | Conteúdo |
 | --- | --- |
+| [compose-trace-2026-12-02.json](compose-trace-2026-12-02.json) | Clone com volumes novos. Porta publicada, prontidão, fila antes/durante/depois da parada e logs de uma batalha correlacionada do NGINX ao resultado persistido. |
 | [hpa-evidence-2026-11-08.json](hpa-evidence-2026-11-08.json) | 31 amostras da elasticidade por CPU: 1 → 3 → 5 → 4 → 3 → 2 → 1, com métricas, condições, estados da aplicação e métricas dos Pods. |
 | [hpa-evidence-2026-11-13.json](hpa-evidence-2026-11-13.json) | 32 amostras da revalidação ao vivo, com o mesmo ciclo de réplicas e 637 batalhas concluídas sem falhas. |
+| [hpa-2026-11-13.png](hpa-2026-11-13.png) | Gráfico derivado das 32 amostras de 13/11. Usa os segundos decorridos, as réplicas atuais e desejadas e o percentual médio de CPU do HPA. |
 | [delivery-validation-2026-11-13.json](delivery-validation-2026-11-13.json) | Estado final dos ambientes, oito testes de integração aprovados, parâmetros, transições e hash da nova coleta HPA. |
 | [presentation-validation-2026-11-13.json](presentation-validation-2026-11-13.json) | Verificação do histórico visual em Compose e Kubernetes, coleta real e downloads JSON/CSV; distingue os cenários isolados de interface de um ciclo real do HPA. |
 | [readiness-validation-2026-11-13.json](readiness-validation-2026-11-13.json) | Doze verificações reais aprovadas pelo script de preparação, incluindo prontidão, volumes, métricas, perfil HPA e filas drenadas; snapshot histórico, não garantia de disponibilidade futura. |

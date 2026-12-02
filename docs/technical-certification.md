@@ -1,8 +1,47 @@
 # Certificação técnica da implementação
 
-Registro das verificações da arquitetura e dos comportamentos do BattleSim, realizadas em 07–13/11/2026 no ambiente local Docker Desktop, com Compose e Kubernetes. Os resultados se aplicam às configurações e execuções documentadas; não representam certificação externa, alta disponibilidade ou previsão de desempenho em produção.
+Registro das verificações da arquitetura e dos comportamentos do BattleSim, realizadas em novembro e dezembro de 2026 no Docker Desktop, com Compose e Kubernetes. Os resultados se aplicam às configurações e execuções documentadas; não representam certificação externa, alta disponibilidade ou previsão de desempenho em produção.
 
 Os relatórios distinguem configuração estática, observação em execução e evidência histórica. Uma conferência de arquivo não constitui nova execução do experimento. O estado atual deve ser consultado com `scripts/Prepare-Presentation.ps1`.
+
+## Requisitos do Projeto Integrador
+
+As seções abaixo correspondem ao PDF *Projeto – Serviços de Nuvem*. Cada linha indica o que observar durante a apresentação e onde conferir o resultado registrado.
+
+| Seção | O que demonstrar | Evidência disponível |
+| --- | --- | --- |
+| 0.1–0.2 · Entrada e rede | Em `docker compose ps`, apenas NGINX tem mapeamento de porta do host (`->`). A API recebe `POST /api/battles` por esse endereço e responde 202. | [Portas e log do NGINX em 02/12](evidence/compose-trace-2026-12-02.json) e [redes da composição](../compose.yml). |
+| 0.1–0.2 · Comunicação A/B | Siga o `request_id` do NGINX até `battle_accepted` e `battle_published` da API. O worker registra `battle_processing` com esse ID. Use o `battle_id` para localizar `battle_finished` e o evento terminal recebido pela API. | [Logs e percurso da mesma batalha](evidence/compose-trace-2026-12-02.json). No [fluxo implementado](architecture.md), A e B só trocam tarefas e eventos pelo broker. |
+| 0.2 · Consumidor interrompido | Pare apenas B, solicite um duelo e observe `battles.requests.v1`. Em 02/12, havia **1 mensagem pronta e 0 consumidores**. Ao iniciar B, a fila voltou a 0 com 1 consumidor e o mesmo duelo terminou. | [Três observações em `queue_samples` e resultado em `trace`](evidence/compose-trace-2026-12-02.json). [Passos para repetir](demo.md). |
+| 0.3 · Kubernetes e persistência | Siga o Ingress até o frontend e a API. Mostre Deployments A/B, Services internos e o StatefulSet do RabbitMQ com PVC. O broker de instância única depende do nó e de seu volume. | [Recursos e decisões de migração](../k8s/README.md) e [observações no cluster](kubernetes-validation.md). |
+| 0.3 · Reposição | Com vários workers, remova um Pod. Compare o UID removido com o do substituto e confira as réplicas prontas. Na falha sob carga, 20 batalhas tiveram nova tentativa e os 100 IDs originais terminaram. | [Pod removido, substituto e resultados individuais](evidence/requirements-results.json), campos `failure.victim`, `failure.replacements` e `failure.completed_rows`. |
+| 0.4 · Escala manual | Fixe 1, 3 e 5 workers e compare a distribuição do mesmo volume de trabalho. As medianas para 100 batalhas foram 84,67 s, 28,69 s e 18,56 s neste ambiente. | [Nove rodadas, condições e limites](requirements-results.md). |
+| 0.4 · Elasticidade por CPU | Gere carga, retire-a e acompanhe o HPA sem alterar réplicas durante a coleta. As 32 amostras de 13/11 mostram **1 → 3 → 5 → 4 → 3 → 2 → 1**. O worker voltou ao mínimo aos 470 s. | [CPU, horários e réplicas observadas](evidence/hpa-evidence-2026-11-13.json), [carga e resultado de 637 batalhas](delivery-validation.md). |
+| 0.5 · Entrega em grupo | Parta de um clone, acompanhe uma batalha e explique quem aceita, publica, executa e persiste. Use `git log --format=full` para consultar autoria, coautorias e evolução. | [Primeira execução](another-computer.md), [roteiro de demonstração em grupo](presentation-script.md) e [esquemas das mensagens](../contracts/schemas/). |
+
+![Dois gráficos das mesmas 32 amostras. A CPU supera a meta antes do aumento até cinco workers. Após a queda da CPU, o HPA reduz as réplicas em degraus até uma aos 470 segundos.](evidence/hpa-2026-11-13.png)
+
+A linha tracejada registra o número de réplicas desejadas em cada amostra. Os pontos azuis mostram quantas réplicas existiam naquele instante. Aos 152 s, o trabalho pendente já havia escoado. A janela de estabilização e a política de redução ajudam a explicar por que os cinco workers ainda aparecem por vários minutos. [Amostras originais](evidence/hpa-evidence-2026-11-13.json) e [política do HPA](../k8s/base/worker-hpa.yaml).
+
+### Como o material de apoio se aplica ao BattleSim
+
+O *Material de apoio – Processamento assíncrono* usa pedidos, estoque, Node.js, PostgreSQL e Minikube como exemplo. O enunciado permite escolher o domínio e exige a arquitetura das seções 0.1 a 0.5. Aqui o pedido é uma batalha, a API FastAPI registra sua aceitação no SQLite e só os workers executam o combate.
+
+- **Disponibilidade do broker.** A criação grava batalha e outbox na mesma transação. A API tenta publicar até receber confirmação do RabbitMQ. Um ACK do worker só ocorre após a publicação do evento terminal.
+- **Duplicação.** A persistência aceita um único resultado por `battle_id` mesmo com reentrega. A API de duelos livres não implementa a `Idempotency-Key` do exemplo de pedidos. Repetir um POST pode criar uma segunda batalha.
+- **Filas e falhas.** A topologia declara filas duráveis, mensagens persistentes e descarte de mensagens inválidas em `battles.dead.v1`. Ela usa o tipo padrão do broker e não configura o conjunto quorum + limite de entregas do exemplo. Falhas transitórias de transporte podem provocar novas tentativas.
+- **Estado e escala.** Só a API grava no SQLite. O projeto conserva uma réplica da API e do broker. O HPA atua no worker usando CPU. A profundidade da fila é observada na Sala de Controle. Escalar pela profundidade da fila é uma atividade avançada do enunciado.
+
+### Verificação em clone limpo de 02/12/2026
+
+A revisão `3509358` foi clonada em outra pasta no mesmo computador Windows. A instalação usou Docker Desktop com Engine 29.9.2, Compose 5.6.1, duas imagens construídas com cache local, senha própria, porta 64308 e volumes novos. A suíte de integração revisada também foi executada nesse clone, com descoberta automática da porta do NGINX.
+
+| Verificação | Resultado |
+| --- | --- |
+| `docker compose up --build -d --wait --wait-timeout 180` | Quatro serviços iniciados. O endpoint de prontidão confirmou banco e broker. O [registro de uma batalha](evidence/compose-trace-2026-12-02.json) preserva a aceitação enquanto o worker estava parado e a conclusão após a retomada. |
+| `uv sync --locked`, `uv run pytest -q` e `uv run pytest -m integration -v` | 177 testes na suíte padrão e oito na integração com containers aprovados. Houve um aviso de depreciação em Starlette/httpx. |
+| `node --test tests/*.test.mjs` e `node tests/browser.mjs` | 41 testes JavaScript aprovados e 20 verificações no navegador, incluindo as cinco fases da aventura e a persistência após recarregar. |
+| Kubernetes | Cinco perfis renderizados. O servidor aceitou o dry-run do perfil HPA. No cluster já instalado, Ingress respondeu com banco e broker disponíveis, os dois PVCs estavam vinculados e a API de métricas retornou CPU/memória do worker. Os ensaios de reposição, escala manual e ciclo completo do HPA são os de novembro, indicados acima. |
 
 ## Arquitetura e isolamento
 
